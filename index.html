@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>СЕКТОР-7 — Оборона периметра</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #080B0F;
+    --panel: #10161D;
+    --panel-2: #151D26;
+    --line: rgba(120,200,255,0.09);
+    --accent2: #33E6B0;
+    --danger: #FF4757;
+    --coin: #FFD24C;
+    --text: #DCE8F0;
+    --muted: #6C7C8C;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { overscroll-behavior: none; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(ellipse at 50% -10%, #16202B 0%, var(--bg) 60%);
+    font-family: 'Rajdhani', sans-serif; color: var(--text);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 8px 34px; touch-action: manipulation;
+  }
+  .hdr { text-align: center; margin-bottom: 10px; }
+  .hdr h1 {
+    margin: 0; font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(19px, 5.5vw, 28px); letter-spacing: 4px; color: var(--accent2);
+    text-shadow: 0 0 14px rgba(51,230,176,0.35);
+  }
+  .hdr p { margin: 4px 0 0; font-size: clamp(10px,2.8vw,12px); letter-spacing: 2.5px; color: var(--muted); text-transform: uppercase; }
+
+  .frame {
+    background: linear-gradient(180deg, var(--panel) 0%, #0C1116 100%);
+    border: 1px solid rgba(51,230,176,0.16); border-radius: 14px; padding: 10px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55); max-width: 560px; width: 100%;
+    transition: max-width 0.2s ease;
+  }
+  @media (min-width: 700px) {
+    .frame { max-width: 900px; }
+  }
+  @media (min-width: 1100px) {
+    .frame { max-width: 1180px; }
+  }
+  body.is-fullscreen {
+    justify-content: center;
+    padding: 10px;
+  }
+  body.is-fullscreen .frame {
+    max-width: 100%;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  body.is-fullscreen .canvasWrap {
+    flex: 1;
+    display: flex;
+  }
+  body.is-fullscreen canvas {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+  }
+
+  .hud {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+    font-family: 'Share Tech Mono', monospace; font-size: 12px;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 10px; margin-bottom: 8px;
+  }
+  .hud .stat { display: flex; align-items: baseline; gap: 4px; }
+  .hud .stat .lbl { color: var(--muted); letter-spacing: 0.5px; font-size: 9.5px; text-transform: uppercase; }
+  .hud .stat .val { color: var(--accent2); font-size: 14px; font-weight: bold; }
+  .hud .stat.lives .val { color: var(--danger); }
+  .hud .stat.coins .val { color: var(--coin); }
+  .hud .rightGroup { display: flex; align-items: center; gap: 6px; }
+  .hud .menuBtn, .hud .waveBtn {
+    border: none; border-radius: 6px; padding: 7px 11px;
+    font-family: 'Share Tech Mono', monospace; font-weight: bold;
+    cursor: pointer; font-size: 11px; letter-spacing: 0.5px; min-height: 34px;
+  }
+  .hud .waveBtn { background: var(--accent2); color: #06120D; }
+  .hud .waveBtn:disabled { opacity: 0.4; }
+  .hud .menuBtn { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+
+  .canvasWrap { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  canvas { display: block; width: 100%; height: auto; background: #0A0F14; cursor: crosshair; touch-action: none; }
+
+  .overlay {
+    position: absolute; inset: 0; background: rgba(6,9,12,0.96);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    text-align: center; gap: 12px; padding: 16px; overflow-y: auto;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { font-family: 'Share Tech Mono', monospace; color: var(--accent2); letter-spacing: 2px; margin: 6px 0 0; font-size: clamp(18px,5.5vw,26px); }
+  .overlay p { max-width: 400px; line-height: 1.5; margin: 0; color: var(--text); font-size: clamp(12px,3.4vw,14px); }
+  .overlay .coinBadge {
+    font-family: 'Share Tech Mono', monospace; color: var(--coin); font-size: 15px;
+    background: rgba(255,210,76,0.1); border: 1px solid rgba(255,210,76,0.3);
+    border-radius: 999px; padding: 5px 16px;
+  }
+  .overlay .bigBtn {
+    background: var(--accent2); color: #06120D; border: none; border-radius: 999px;
+    padding: 12px 30px; font-weight: bold; font-size: 15px; cursor: pointer;
+    font-family: 'Rajdhani', sans-serif; box-shadow: 0 5px 0 #1c8a68; min-height: 44px;
+  }
+  .overlay .bigBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1c8a68; }
+  .overlay .ghostBtn {
+    background: transparent; border: 1px solid var(--line); color: var(--muted);
+    border-radius: 999px; padding: 9px 22px; font-size: 13px; cursor: pointer;
+    font-family: 'Rajdhani', sans-serif; min-height: 40px;
+  }
+
+  .choiceGroup { width: 100%; max-width: 440px; }
+  .choiceGroup .glabel { font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; text-align: left; }
+  .choiceRow { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .choiceBtn {
+    flex: 1; min-width: 96px; background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 8px;
+    padding: 9px 8px; color: var(--text); cursor: pointer; font-family: 'Rajdhani', sans-serif; font-weight: 600;
+    font-size: 12.5px; min-height: 44px;
+  }
+  .choiceBtn .sub { display:block; font-size: 10px; color: var(--muted); font-weight: 500; margin-top:2px; }
+  .choiceBtn.selected { border-color: var(--accent2); box-shadow: 0 0 0 1px var(--accent2) inset; color: var(--accent2); }
+
+  .permCard {
+    display: flex; align-items: center; gap: 10px; text-align: left;
+    background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; cursor: pointer; min-height: 56px;
+  }
+  .permCard.owned { cursor: default; opacity: 0.75; }
+  .permCard .dot { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+  .permCard .info { flex: 1; }
+  .permCard .info .nm { font-weight: 700; font-size: 13.5px; }
+  .permCard .info .ds { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .permCard .price { font-family: 'Share Tech Mono', monospace; font-size: 13px; white-space: nowrap; }
+
+  .panel { margin-top: 8px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 6px; }
+  .tabBtn {
+    flex: 1; background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px;
+    padding: 8px 4px; color: var(--muted); font-family: 'Rajdhani', sans-serif; font-weight: 700;
+    font-size: 12px; cursor: pointer; min-height: 40px;
+  }
+  .tabBtn.active { color: var(--text); border-color: var(--accent2); }
+  .cancelBtn { background: var(--danger); color: #2b0a0a; border:none; border-radius: 7px; font-weight: 800; font-size: 12px; padding: 8px 10px; cursor:pointer; min-height:40px; }
+
+  .shopGrid { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .buildBtn {
+    flex: 1; min-width: 100px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 9px; cursor: pointer; color: var(--text); text-align: left;
+    font-family: 'Rajdhani', sans-serif; min-height: 58px;
+  }
+  .buildBtn.selected { border-color: var(--accent2); box-shadow: 0 0 0 1px var(--accent2) inset; }
+  .buildBtn:disabled { opacity: 0.42; }
+  .buildBtn.locked { opacity: 0.55; }
+  .buildBtn .name { font-weight: 700; font-size: 12.5px; display:flex; align-items:center; gap:5px; }
+  .buildBtn .desc { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.25; }
+  .buildBtn .cost { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--accent2); margin-top: 3px; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; display:inline-block; flex: none; }
+
+  .infoPanel { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 12.5px; }
+  .infoPanel h3 { margin: 0 0 5px; font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--accent2); letter-spacing: 1px; }
+  .infoPanel .row { display:flex; justify-content: space-between; margin: 2px 0; color: var(--muted); }
+  .infoPanel .row b { color: var(--text); }
+  .infoPanel .actions { display: flex; gap: 8px; margin-top: 8px; }
+  .infoPanel button { flex:1; border: none; border-radius: 6px; padding: 9px 6px; font-weight: bold; font-family: 'Rajdhani', sans-serif; cursor: pointer; font-size: 12.5px; min-height: 40px; }
+  .infoPanel .upBtn { background: var(--accent2); color: #06120D; }
+  .infoPanel .upBtn:disabled { background: #33484a; color: #7d9391; }
+  .infoPanel .sellBtn { background: var(--danger); color: #2b0a0a; }
+  .infoPanel .empty { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <h1>СЕКТОР-7</h1>
+  <p>Турели · фермы · заставы · боссы</p>
+</div>
+
+<div class="frame">
+  <div class="hud">
+    <div class="stat"><span class="lbl">Кредиты</span><span class="val" id="gold">—</span></div>
+    <div class="stat coins"><span class="lbl">🪙</span><span class="val" id="gameCoins">0</span></div>
+    <div class="stat lives"><span class="lbl">Периметр</span><span class="val" id="lives">—</span></div>
+    <div class="stat"><span class="lbl">Волна</span><span class="val" id="wave">—</span></div>
+    <div class="rightGroup">
+      <button class="menuBtn" id="fullscreenBtn">⛶ Экран</button>
+      <button class="menuBtn" id="menuFromGameBtn">☰ Меню</button>
+      <button class="waveBtn" id="waveBtn">Начать волну</button>
+    </div>
+  </div>
+
+  <div class="canvasWrap">
+    <canvas id="game" width="480" height="320"></canvas>
+
+    <div class="overlay" id="menuOverlay">
+      <h2>⚠ ОБОРОНА СЕКТОРА</h2>
+      <div class="coinBadge">🪙 <span id="menuCoins">0</span> монет</div>
+      <p>Строй турели, фермы и заставы. Каждая пройденная волна и убитый босс приносят постоянные монеты — трать их в магазине на новые турели навсегда.</p>
+
+      <div class="choiceGroup">
+        <div class="glabel">Сложность</div>
+        <div class="choiceRow" id="diffRow"></div>
+        <div class="glabel">Карта</div>
+        <div class="choiceRow" id="mapRow"></div>
+      </div>
+
+      <button class="bigBtn" id="startBtn">Начать оборону</button>
+      <button class="ghostBtn" id="openShopBtn">🛒 Магазин турелей</button>
+    </div>
+
+    <div class="overlay hidden" id="shopOverlay">
+      <h2>🛒 МАГАЗИН ТУРЕЛЕЙ</h2>
+      <div class="coinBadge">🪙 <span id="shopCoins">0</span> монет</div>
+      <p>Открывай новые турели за постоянные монеты. Покупка — навсегда, доступна во всех будущих играх.</p>
+      <div class="choiceGroup" id="permShopList"></div>
+      <button class="ghostBtn" id="shopBackBtn">← Назад в меню</button>
+    </div>
+
+    <div class="overlay hidden" id="overOverlay">
+      <h2 id="overTitle">ПЕРИМЕТР ПРОРВАН</h2>
+      <p id="overText">—</p>
+      <div class="coinBadge" id="overCoinBadge">🪙 +0 монет заработано</div>
+      <button class="bigBtn" id="retryBtn">Заново</button>
+      <button class="ghostBtn" id="toMenuBtn">В меню</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="tabs">
+      <button class="tabBtn active" data-tab="towers" id="tabTowers">🗼 Турели</button>
+      <button class="tabBtn" data-tab="farms" id="tabFarms">🌾 Фермы</button>
+      <button class="tabBtn" data-tab="outposts" id="tabOutposts">🚩 Базы</button>
+      <button class="cancelBtn" id="cancelBtn" style="display:none;">✕ Отмена</button>
+    </div>
+
+    <div class="shopGrid" id="shopTowers"></div>
+
+    <div class="shopGrid" id="shopFarms" style="display:none;">
+      <button class="buildBtn" data-cat="farm" data-type="farm">
+        <div class="name"><span class="dot" style="background:#7ED957"></span>Ферма</div>
+        <div class="desc">Даёт кредиты каждые 5 сек</div>
+        <div class="cost">💰 80</div>
+      </button>
+    </div>
+
+    <div class="shopGrid" id="shopOutposts" style="display:none;">
+      <button class="buildBtn" data-cat="outpost" data-type="outpost">
+        <div class="name"><span class="dot" style="background:#C69BFF"></span>Застава</div>
+        <div class="desc">Ставь рядом с дорогой — бойцы встанут насмерть</div>
+        <div class="cost">💰 100</div>
+      </button>
+    </div>
+
+    <div class="infoPanel" id="infoPanel">
+      <h3>Инфо</h3>
+      <div class="empty" id="infoEmpty">Выбери постройку на карте или тип для строительства.</div>
+      <div id="infoContent" style="display:none;">
+        <div class="row"><span>Тип</span><b id="infoType">—</b></div>
+        <div class="row"><span>Уровень</span><b id="infoLevel">—</b></div>
+        <div class="row" id="rowStat1"><span id="lblStat1">—</span><b id="valStat1">—</b></div>
+        <div class="row" id="rowStat2"><span id="lblStat2">—</span><b id="valStat2">—</b></div>
+        <div class="row" id="rowStat3"><span id="lblStat3">—</span><b id="valStat3">—</b></div>
+        <div class="actions">
+          <button class="upBtn" id="upgradeBtn">Улучшить (—)</button>
+          <button class="sellBtn" id="sellBtn">Продать</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const TILE = 40, COLS = 12, ROWS = 8;
+  const W = canvas.width, H = canvas.height;
+
+  const goldEl = document.getElementById('gold');
+  const livesEl = document.getElementById('lives');
+  const waveEl = document.getElementById('wave');
+  const gameCoinsEl = document.getElementById('gameCoins');
+  const menuCoinsEl = document.getElementById('menuCoins');
+  const shopCoinsEl = document.getElementById('shopCoins');
+  const waveBtn = document.getElementById('waveBtn');
+  const menuFromGameBtn = document.getElementById('menuFromGameBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const menuOverlay = document.getElementById('menuOverlay');
+  const shopOverlay = document.getElementById('shopOverlay');
+  const overOverlay = document.getElementById('overOverlay');
+  const overTitle = document.getElementById('overTitle');
+  const overText = document.getElementById('overText');
+  const overCoinBadge = document.getElementById('overCoinBadge');
+  const startBtn = document.getElementById('startBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const toMenuBtn = document.getElementById('toMenuBtn');
+  const openShopBtn = document.getElementById('openShopBtn');
+  const shopBackBtn = document.getElementById('shopBackBtn');
+  const diffRow = document.getElementById('diffRow');
+  const mapRow = document.getElementById('mapRow');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const permShopList = document.getElementById('permShopList');
+
+  const tabBtns = document.querySelectorAll('.tabBtn');
+  const shopPanels = { towers: document.getElementById('shopTowers'), farms: document.getElementById('shopFarms'), outposts: document.getElementById('shopOutposts') };
+
+  const infoEmpty = document.getElementById('infoEmpty');
+  const infoContent = document.getElementById('infoContent');
+  const infoType = document.getElementById('infoType');
+  const infoLevel = document.getElementById('infoLevel');
+  const lblStat1 = document.getElementById('lblStat1'), valStat1 = document.getElementById('valStat1');
+  const lblStat2 = document.getElementById('lblStat2'), valStat2 = document.getElementById('valStat2');
+  const lblStat3 = document.getElementById('lblStat3'), valStat3 = document.getElementById('valStat3');
+  const upgradeBtn = document.getElementById('upgradeBtn');
+  const sellBtn = document.getElementById('sellBtn');
+
+  /* ===================== PERSISTENT META (coins + unlocks) ===================== */
+
+  let meta = { coins: 0, unlocked: ['gatling','cannon','frost'] };
+
+  async function loadMeta(){
+    try{
+      const res = await window.storage.get('meta', false);
+      if(res && res.value){
+        const parsed = JSON.parse(res.value);
+        if(parsed && typeof parsed === 'object'){
+          meta.coins = typeof parsed.coins === 'number' ? parsed.coins : 0;
+          meta.unlocked = Array.isArray(parsed.unlocked) ? parsed.unlocked : [];
+        }
+      }
+    }catch(e){ /* no saved data yet, keep defaults */ }
+    ['gatling','cannon','frost'].forEach(k => { if(!meta.unlocked.includes(k)) meta.unlocked.push(k); });
+    updateMetaHud();
+    renderTowerShop();
+    renderPermShop();
+  }
+  async function saveMeta(){
+    try{ await window.storage.set('meta', JSON.stringify(meta), false); }catch(e){ /* best effort */ }
+  }
+  function updateMetaHud(){
+    gameCoinsEl.textContent = meta.coins;
+    menuCoinsEl.textContent = meta.coins;
+    shopCoinsEl.textContent = meta.coins;
+  }
+
+  /* ===================== DEFS ===================== */
+
+  const TOWER_TYPES = {
+    gatling: { key:'gatling', name:'Гатлинг', desc:'Быстрый огонь, малый урон', cost:50, range:95, damage:7, fireRate:16, bulletSpeed:9, color:'#4FB0FF', splash:0, slow:0, unlockCost:0 },
+    cannon:  { key:'cannon',  name:'Пушка',   desc:'Медленно, урон по площади', cost:90, range:130, damage:26, fireRate:52, bulletSpeed:6.5, color:'#FF8A3D', splash:40, slow:0, unlockCost:0 },
+    frost:   { key:'frost',   name:'Мороз',   desc:'Замедляет врагов', cost:70, range:105, damage:4, fireRate:24, bulletSpeed:8, color:'#7ED0FF', splash:0, slow:0.45, unlockCost:0 },
+    laser:   { key:'laser',   name:'Лазер',   desc:'Очень быстрая стрельба, дальний бой', cost:110, range:130, damage:5, fireRate:7, bulletSpeed:15, color:'#FF5FD1', splash:0, slow:0, unlockCost:120 },
+    rocket:  { key:'rocket',  name:'Ракета',  desc:'Тяжёлый урон по площади', cost:150, range:150, damage:46, fireRate:75, bulletSpeed:5, color:'#FF3B3B', splash:55, slow:0, unlockCost:180 },
+    tesla:   { key:'tesla',   name:'Тесла',   desc:'Бьёт цепью до 3 врагов разом', cost:130, range:110, damage:11, fireRate:34, bulletSpeed:0, color:'#FFE156', splash:0, slow:0, chain:3, unlockCost:220 }
+  };
+  const FARM_DEF = { key:'farm', name:'Ферма', cost:80, income:8, interval:300 };
+  const OUTPOST_DEF = { key:'outpost', name:'Застава', cost:100, soldierHp:50, soldierDmg:0.22, respawn:300, engageRange:26 };
+
+  const DIFFICULTIES = {
+    easy:   { key:'easy',   name:'Лёгкий',    sub:'Больше ресурсов', startGold:220, startLives:25, hpMul:0.8,  goldMul:1.2 },
+    normal: { key:'normal', name:'Нормальный',sub:'Баланс',          startGold:160, startLives:20, hpMul:1.0,  goldMul:1.0 },
+    hard:   { key:'hard',   name:'Сложный',   sub:'Для смелых',      startGold:120, startLives:14, hpMul:1.4,  goldMul:0.85 }
+  };
+
+  const MAPS = {
+    canyon: { key:'canyon', name:'Ущелье', sub:'Зигзаг', wp:[[-1,4],[3,4],[3,6],[7,6],[7,1],[9,1],[9,4],[12,4]] },
+    spiral: { key:'spiral', name:'Спираль', sub:'Витиеватый путь', wp:[[-1,1],[2,1],[2,6],[5,6],[5,2],[8,2],[8,6],[12,6]] },
+    cross:  { key:'cross',  name:'Крест', sub:'Резкие повороты', wp:[[-1,6],[1,6],[1,1],[6,1],[6,6],[10,6],[10,3],[12,3]] },
+    oasis:  { key:'oasis',  name:'Оазис', sub:'Плавный серпантин', wp:[[-1,2],[2,2],[2,5],[6,5],[6,2],[9,2],[9,6],[12,6]] },
+    maze:   { key:'maze',   name:'Лабиринт', sub:'Много поворотов', wp:[[-1,1],[1,1],[1,6],[4,6],[4,2],[7,2],[7,6],[10,6],[10,1],[12,1]] }
+  };
+
+  const ENEMY_DEFS = {
+    grunt: { color:'#8FA37A', hpMul:1,    speedMul:1,    rewardBase:5,  shape:'hex',    contactDmg:0.12, r:9 },
+    scout: { color:'#4FE0E0', hpMul:0.5,  speedMul:1.9,  rewardBase:4,  shape:'tri',    contactDmg:0.08, r:9 },
+    tank:  { color:'#C0524A', hpMul:3.4,  speedMul:0.55, rewardBase:12, shape:'square', contactDmg:0.22, r:10 },
+    swarm: { color:'#D4F24C', hpMul:0.3,  speedMul:2.3,  rewardBase:3,  shape:'dot',    contactDmg:0.05, r:6 },
+    brute: { color:'#8B3A2A', hpMul:6.5,  speedMul:0.4,  rewardBase:20, shape:'square', contactDmg:0.35, r:13 },
+    boss:  { color:'#B23BFF', hpMul:1,    speedMul:1,    rewardBase:0,  shape:'boss',   contactDmg:0.5,  r:17 }
+  };
+
+  let selectedDiff = 'normal';
+  let selectedMap = 'canyon';
+
+  function buildChoiceButtons(){
+    diffRow.innerHTML = '';
+    Object.values(DIFFICULTIES).forEach(d => {
+      const b = document.createElement('button');
+      b.className = 'choiceBtn' + (d.key===selectedDiff ? ' selected' : '');
+      b.innerHTML = d.name + '<span class="sub">'+d.sub+'</span>';
+      b.addEventListener('click', () => { selectedDiff = d.key; refreshChoiceButtons(); });
+      b.dataset.key = d.key;
+      diffRow.appendChild(b);
+    });
+    mapRow.innerHTML = '';
+    Object.values(MAPS).forEach(m => {
+      const b = document.createElement('button');
+      b.className = 'choiceBtn' + (m.key===selectedMap ? ' selected' : '');
+      b.innerHTML = m.name + '<span class="sub">'+m.sub+'</span>';
+      b.addEventListener('click', () => { selectedMap = m.key; refreshChoiceButtons(); });
+      b.dataset.key = m.key;
+      mapRow.appendChild(b);
+    });
+  }
+  function refreshChoiceButtons(){
+    diffRow.querySelectorAll('.choiceBtn').forEach(b => b.classList.toggle('selected', b.dataset.key===selectedDiff));
+    mapRow.querySelectorAll('.choiceBtn').forEach(b => b.classList.toggle('selected', b.dataset.key===selectedMap));
+  }
+  buildChoiceButtons();
+
+  function renderTowerShop(){
+    const container = document.getElementById('shopTowers');
+    container.innerHTML = '';
+    Object.values(TOWER_TYPES).forEach(t => {
+      const unlocked = meta.unlocked.includes(t.key);
+      const btn = document.createElement('button');
+      btn.className = 'buildBtn' + (unlocked ? '' : ' locked');
+      btn.dataset.cat = 'tower';
+      btn.dataset.type = t.key;
+      if(!unlocked){
+        btn.disabled = true;
+        btn.innerHTML = `<div class="name"><span class="dot" style="background:${t.color}"></span>${t.name} 🔒</div>
+          <div class="desc">${t.desc}</div>
+          <div class="cost">Открой в 🛒 магазине</div>`;
+      } else {
+        btn.innerHTML = `<div class="name"><span class="dot" style="background:${t.color}"></span>${t.name}</div>
+          <div class="desc">${t.desc}</div>
+          <div class="cost">💰 ${t.cost}</div>`;
+        btn.addEventListener('click', () => onBuildBtnClick('tower', t.key));
+      }
+      container.appendChild(btn);
+    });
+  }
+
+  function renderPermShop(){
+    permShopList.innerHTML = '';
+    Object.values(TOWER_TYPES).filter(t => t.unlockCost > 0).forEach(t => {
+      const unlocked = meta.unlocked.includes(t.key);
+      const card = document.createElement('div');
+      card.className = 'permCard' + (unlocked ? ' owned' : '');
+      card.innerHTML = `
+        <span class="dot" style="width:14px;height:14px;background:${t.color}"></span>
+        <div class="info">
+          <div class="nm">${t.name}</div>
+          <div class="ds">${t.desc}</div>
+        </div>
+        <div class="price" style="color:${unlocked ? '#33E6B0' : '#FFD24C'}">${unlocked ? '✅ Открыто' : '🪙 '+t.unlockCost}</div>
+      `;
+      if(!unlocked){
+        card.addEventListener('click', () => {
+          if(meta.coins >= t.unlockCost){
+            meta.coins -= t.unlockCost;
+            meta.unlocked.push(t.key);
+            saveMeta();
+            updateMetaHud();
+            renderPermShop();
+            renderTowerShop();
+            if(state) updateHud();
+          }
+        });
+      }
+      permShopList.appendChild(card);
+    });
+  }
+
+  openShopBtn.addEventListener('click', () => {
+    menuOverlay.classList.add('hidden');
+    shopOverlay.classList.remove('hidden');
+    renderPermShop();
+  });
+  shopBackBtn.addEventListener('click', () => {
+    shopOverlay.classList.add('hidden');
+    menuOverlay.classList.remove('hidden');
+  });
+
+  /* ===================== MAP GEOMETRY ===================== */
+
+  let WP, pathPx, blocked, segLens, totalLen, pathSamples;
+
+  function buildMapGeometry(mapKey){
+    WP = MAPS[mapKey].wp;
+    pathPx = WP.map(([c,r]) => [c*TILE+TILE/2, r*TILE+TILE/2]);
+
+    blocked = new Set();
+    for(let i=0;i<WP.length-1;i++){
+      let [c1,r1] = WP[i], [c2,r2] = WP[i+1];
+      if(r1 === r2){
+        const lo = Math.max(0, Math.min(c1,c2)), hi = Math.min(COLS-1, Math.max(c1,c2));
+        for(let c=lo;c<=hi;c++) blocked.add(c+','+r1);
+      } else {
+        const lo = Math.max(0, Math.min(r1,r2)), hi = Math.min(ROWS-1, Math.max(r1,r2));
+        for(let r=lo;r<=hi;r++) blocked.add(c1+','+r);
+      }
+    }
+
+    segLens = [];
+    totalLen = 0;
+    for(let i=0;i<pathPx.length-1;i++){
+      const dx = pathPx[i+1][0]-pathPx[i][0], dy = pathPx[i+1][1]-pathPx[i][1];
+      const len = Math.hypot(dx,dy);
+      segLens.push(len);
+      totalLen += len;
+    }
+
+    pathSamples = [];
+    for(let d=0; d<=totalLen; d+=5) pathSamples.push({ dist:d, ...pointAtDistanceRaw(d) });
+  }
+
+  function pointAtDistanceRaw(dist){
+    let d = Math.max(0, Math.min(totalLen, dist));
+    for(let i=0;i<segLens.length;i++){
+      if(d <= segLens[i]){
+        const t = segLens[i] === 0 ? 0 : d/segLens[i];
+        const [x1,y1] = pathPx[i], [x2,y2] = pathPx[i+1];
+        return { x: x1+(x2-x1)*t, y: y1+(y2-y1)*t };
+      }
+      d -= segLens[i];
+    }
+    const [x,y] = pathPx[pathPx.length-1];
+    return { x, y };
+  }
+  const pointAtDistance = pointAtDistanceRaw;
+
+  function nearestPathDistance(x,y){
+    let best = -1, bestD = Infinity;
+    for(const p of pathSamples){
+      const dd = (p.x-x)*(p.x-x) + (p.y-y)*(p.y-y);
+      if(dd < bestD){ bestD = dd; best = p.dist; }
+    }
+    return { dist: best, pixDist: Math.sqrt(bestD) };
+  }
+
+  /* ===================== STATE ===================== */
+
+  let state = null;
+  function freshState(){
+    const diff = DIFFICULTIES[selectedDiff];
+    return {
+      diff,
+      gold: diff.startGold,
+      lives: diff.startLives,
+      maxLives: diff.startLives,
+      wave: 0,
+      coinsEarnedThisRun: 0,
+      buildings: new Map(),
+      enemies: [],
+      bullets: [],
+      chainBolts: [],
+      particles: [],
+      floatTexts: [],
+      spawnQueue: [],
+      spawnTimer: 0,
+      waveActive: false,
+      betweenTimer: 0,
+      placingType: null,
+      selectedKey: null,
+      running: false,
+      over: false,
+      baseFlash: 0,
+      portalT: 0
+    };
+  }
+
+  function updateHud(){
+    goldEl.textContent = state.gold;
+    livesEl.textContent = state.lives;
+    waveEl.textContent = state.wave;
+    waveBtn.disabled = state.waveActive;
+    waveBtn.textContent = state.waveActive ? 'Волна идёт…' : (state.betweenTimer>0 ? `Далее: ${Math.ceil(state.betweenTimer/60)}с` : 'Начать волну');
+    document.querySelectorAll('.buildBtn:not(.locked)').forEach(btn => {
+      const cat = btn.dataset.cat, type = btn.dataset.type;
+      const cost = getCost(cat, type);
+      btn.disabled = state.gold < cost;
+      btn.classList.toggle('selected', !!(state.placingType && state.placingType.cat===cat && state.placingType.type===type));
+    });
+    cancelBtn.style.display = state.placingType ? 'inline-block' : 'none';
+    refreshInfoPanel();
+    updateMetaHud();
+  }
+
+  function getCost(cat, type){
+    if(cat==='tower') return TOWER_TYPES[type].cost;
+    if(cat==='farm') return FARM_DEF.cost;
+    if(cat==='outpost') return OUTPOST_DEF.cost;
+    return 0;
+  }
+  function getBaseDef(cat, type){
+    if(cat==='tower') return TOWER_TYPES[type];
+    if(cat==='farm') return FARM_DEF;
+    if(cat==='outpost') return OUTPOST_DEF;
+  }
+  function upgradeCost(cat, type, level){
+    const base = getBaseDef(cat, type);
+    return Math.round(base.cost * (0.7 + 0.55*level));
+  }
+
+  function towerStats(type, level){
+    const base = TOWER_TYPES[type];
+    const dmgMul = 1 + 0.4*(level-1);
+    const rangeMul = 1 + 0.12*(level-1);
+    const rateMul = Math.max(0.55, 1 - 0.18*(level-1));
+    return {
+      damage: base.damage * dmgMul,
+      range: base.range * rangeMul,
+      fireRate: Math.round(base.fireRate * rateMul),
+      splash: base.splash ? base.splash * rangeMul : 0,
+      slow: base.slow
+    };
+  }
+  function farmStats(level){
+    return {
+      income: Math.round(FARM_DEF.income * (1 + 0.5*(level-1))),
+      interval: Math.round(FARM_DEF.interval * (1 - 0.1*(level-1)))
+    };
+  }
+  function outpostStats(level){
+    return {
+      slots: level,
+      hp: Math.round(OUTPOST_DEF.soldierHp * (1 + 0.35*(level-1))),
+      dmg: +(OUTPOST_DEF.soldierDmg * (1 + 0.35*(level-1))).toFixed(3)
+    };
+  }
+
+  function refreshInfoPanel(){
+    const key = state.selectedKey;
+    const b = key ? state.buildings.get(key) : null;
+    if(!b){ infoEmpty.style.display='block'; infoContent.style.display='none'; return; }
+    infoEmpty.style.display='none'; infoContent.style.display='block';
+
+    if(b.category==='tower'){
+      const base = TOWER_TYPES[b.type];
+      const s = towerStats(b.type, b.level);
+      infoType.textContent = base.name;
+      infoLevel.textContent = b.level+' / 3';
+      lblStat1.textContent='Урон'; valStat1.textContent=Math.round(s.damage);
+      lblStat2.textContent='Дальность'; valStat2.textContent=Math.round(s.range);
+      lblStat3.textContent='Скорострельность'; valStat3.textContent=(s.fireRate/60).toFixed(2)+'с';
+    } else if(b.category==='farm'){
+      const s = farmStats(b.level);
+      infoType.textContent = FARM_DEF.name;
+      infoLevel.textContent = b.level+' / 3';
+      lblStat1.textContent='Доход'; valStat1.textContent='+'+s.income;
+      lblStat2.textContent='Интервал'; valStat2.textContent=(s.interval/60).toFixed(1)+'с';
+      lblStat3.textContent='Следующий'; valStat3.textContent=Math.ceil(b.incomeTimer/60)+'с';
+    } else if(b.category==='outpost'){
+      const s = outpostStats(b.level);
+      const alive = b.soldiers.filter(x=>x.hp>0).length;
+      infoType.textContent = OUTPOST_DEF.name;
+      infoLevel.textContent = b.level+' / 3';
+      lblStat1.textContent='Бойцов'; valStat1.textContent=alive+' / '+s.slots;
+      lblStat2.textContent='HP бойца'; valStat2.textContent=s.hp;
+      lblStat3.textContent='Урон бойца'; valStat3.textContent=(s.dmg*60).toFixed(1)+'/с';
+    }
+
+    const cost = upgradeCost(b.category, b.type, b.level);
+    if(b.level>=3){ upgradeBtn.textContent='Макс. уровень'; upgradeBtn.disabled=true; }
+    else { upgradeBtn.textContent=`Улучшить (💰${cost})`; upgradeBtn.disabled = state.gold<cost; }
+  }
+
+  upgradeBtn.addEventListener('click', () => {
+    const b = state.buildings.get(state.selectedKey);
+    if(!b || b.level>=3) return;
+    const cost = upgradeCost(b.category, b.type, b.level);
+    if(state.gold<cost) return;
+    state.gold -= cost;
+    b.totalSpent += cost;
+    b.level++;
+    if(b.category==='outpost'){
+      const s = outpostStats(b.level);
+      while(b.soldiers.length < s.slots) b.soldiers.push({ hp:s.hp, maxHp:s.hp, respawnTimer:0 });
+      b.soldiers.forEach(sol => { sol.maxHp = s.hp; sol.hp = s.hp; sol.respawnTimer = 0; });
+    }
+    updateHud();
+  });
+
+  sellBtn.addEventListener('click', () => {
+    const b = state.buildings.get(state.selectedKey);
+    if(!b) return;
+    state.gold += Math.round(b.totalSpent*0.6);
+    state.buildings.delete(state.selectedKey);
+    state.selectedKey = null;
+    updateHud();
+  });
+
+  /* ===================== SHOP TABS / PLACEMENT ===================== */
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabBtns.forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      Object.entries(shopPanels).forEach(([k,el]) => el.style.display = (k===btn.dataset.tab) ? 'flex' : 'none');
+    });
+  });
+
+  function onBuildBtnClick(cat, type){
+    if(!state || !state.running) return;
+    const cost = getCost(cat, type);
+    if(state.gold < cost) return;
+    if(state.placingType && state.placingType.cat===cat && state.placingType.type===type){
+      state.placingType = null;
+    } else {
+      state.placingType = { cat, type };
+      state.selectedKey = null;
+    }
+    updateHud();
+  }
+  document.getElementById('shopFarms').querySelector('.buildBtn').addEventListener('click', () => onBuildBtnClick('farm','farm'));
+  document.getElementById('shopOutposts').querySelector('.buildBtn').addEventListener('click', () => onBuildBtnClick('outpost','outpost'));
+
+  cancelBtn.addEventListener('click', () => { state.placingType=null; updateHud(); });
+
+  function cellFromEvent(e){
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W/rect.width, scaleY = H/rect.height;
+    const t = (e.changedTouches && e.changedTouches[0]) || e;
+    const x = (t.clientX - rect.left) * scaleX;
+    const y = (t.clientY - rect.top) * scaleY;
+    return { c: Math.floor(x/TILE), r: Math.floor(y/TILE) };
+  }
+
+  function handleTap(e){
+    if(!state || !state.running || state.over) return;
+    e.preventDefault();
+    const { c, r } = cellFromEvent(e);
+    if(c<0||c>=COLS||r<0||r>=ROWS) return;
+    const key = c+','+r;
+
+    if(state.placingType){
+      const { cat, type } = state.placingType;
+      const cost = getCost(cat, type);
+      if(blocked.has(key) || state.buildings.has(key)) return;
+      if(state.gold < cost) return;
+
+      if(cat==='outpost'){
+        const cx = c*TILE+TILE/2, cy = r*TILE+TILE/2;
+        const near = nearestPathDistance(cx,cy);
+        if(near.pixDist > TILE*1.6) return;
+        state.gold -= cost;
+        const s = outpostStats(1);
+        const soldiers = [];
+        for(let i=0;i<s.slots;i++) soldiers.push({ hp:s.hp, maxHp:s.hp, respawnTimer:0 });
+        state.buildings.set(key, { category:'outpost', type:'outpost', level:1, cx, cy, guardDist: near.dist, totalSpent: cost, soldiers });
+      } else if(cat==='farm'){
+        state.gold -= cost;
+        const s = farmStats(1);
+        state.buildings.set(key, { category:'farm', type:'farm', level:1, cx:c*TILE+TILE/2, cy:r*TILE+TILE/2, totalSpent: cost, incomeTimer: s.interval });
+      } else {
+        state.gold -= cost;
+        state.buildings.set(key, { category:'tower', type, level:1, cx:c*TILE+TILE/2, cy:r*TILE+TILE/2, cooldown:0, angle:0, totalSpent: cost });
+      }
+      updateHud();
+      return;
+    }
+
+    state.selectedKey = state.buildings.has(key) ? key : null;
+    updateHud();
+  }
+  canvas.addEventListener('click', handleTap);
+  canvas.addEventListener('touchend', handleTap, { passive:false });
+
+  window.addEventListener('keydown', e => {
+    if(e.key==='Escape' && state){ state.placingType=null; state.selectedKey=null; updateHud(); }
+  });
+
+  /* ===================== WAVES ===================== */
+
+  function buildWave(waveNum){
+    const grunts = 4 + waveNum;
+    const scouts = waveNum>=3 ? Math.floor(waveNum/2) : 0;
+    const tanks = waveNum>=5 ? Math.floor(waveNum/4) : 0;
+    const swarms = waveNum>=2 ? 3+Math.floor(waveNum/2) : 0;
+    const brutes = waveNum>=7 ? Math.floor((waveNum-5)/5) : 0;
+    const isBossWave = waveNum % 5 === 0;
+
+    const q = [];
+    for(let i=0;i<grunts;i++) q.push('grunt');
+    for(let i=0;i<scouts;i++) q.push('scout');
+    for(let i=0;i<tanks;i++) q.push('tank');
+    for(let i=0;i<swarms;i++) q.push('swarm');
+    for(let i=0;i<brutes;i++) q.push('brute');
+    for(let i=q.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [q[i],q[j]]=[q[j],q[i]]; }
+    if(isBossWave) q.push('boss');
+    return q;
+  }
+
+  function spawnEnemy(type, waveNum){
+    const def = ENEMY_DEFS[type];
+    let hp, speed, reward;
+    if(type === 'boss'){
+      hp = (70 + waveNum*35) * state.diff.hpMul;
+      speed = 0.5 + waveNum*0.008;
+      reward = Math.round((30 + waveNum*3) * state.diff.goldMul);
+      spawnFloatText(26, pathPx[1][1]-22, 'БОСС!', '#B23BFF');
+    } else {
+      const baseHp = (22 + waveNum*11) * state.diff.hpMul;
+      const baseSpeed = 1.15 + waveNum*0.022;
+      hp = baseHp * def.hpMul;
+      speed = baseSpeed * def.speedMul;
+      reward = Math.round((def.rewardBase + waveNum*0.8) * state.diff.goldMul);
+    }
+    state.enemies.push({
+      type, dist:0, hp, maxHp:hp, speed, reward,
+      x: pathPx[0][0], y: pathPx[0][1],
+      slowTimer:0, engagedThisFrame:false, isBoss: type==='boss'
+    });
+  }
+
+  function startWave(){
+    if(!state.running || state.waveActive || state.over) return;
+    state.wave++;
+    state.spawnQueue = buildWave(state.wave);
+    state.spawnTimer = 0;
+    state.waveActive = true;
+    state.betweenTimer = 0;
+    updateHud();
+  }
+  waveBtn.addEventListener('click', startWave);
+
+  function spawnParticles(x,y,color,n){
+    for(let i=0;i<n;i++) state.particles.push({ x,y, vx:(Math.random()-0.5)*4, vy:(Math.random()-1.3)*4, life:24, color });
+  }
+  function spawnFloatText(x,y,text,color){
+    state.floatTexts.push({ x,y,text,color,life:50 });
+  }
+
+  function awardCoins(n){
+    if(n<=0) return;
+    meta.coins += n;
+    state.coinsEarnedThisRun += n;
+    saveMeta();
+    updateMetaHud();
+  }
+
+  /* ===================== COMBAT ===================== */
+
+  function updateOutposts(){
+    for(const b of state.buildings.values()){
+      if(b.category!=='outpost') continue;
+      const s = outpostStats(b.level);
+      for(const sol of b.soldiers){
+        sol.dmg = s.dmg;
+        if(sol.hp<=0){
+          sol.respawnTimer--;
+          if(sol.respawnTimer<=0) sol.hp = sol.maxHp;
+        }
+      }
+      const candidates = state.enemies
+        .filter(en => Math.abs(en.dist-b.guardDist) <= OUTPOST_DEF.engageRange)
+        .sort((a,bb)=>a.dist-bb.dist);
+      let ci = 0;
+      for(const sol of b.soldiers){
+        if(sol.hp<=0) continue;
+        if(ci>=candidates.length) break;
+        const en = candidates[ci]; ci++;
+        en.engagedThisFrame = true;
+        en.hp -= sol.dmg;
+        const def = ENEMY_DEFS[en.type];
+        sol.hp -= def.contactDmg;
+        if(sol.hp<=0){ sol.hp=0; sol.respawnTimer = OUTPOST_DEF.respawn; spawnParticles(b.cx,b.cy,'#C69BFF',6); }
+      }
+    }
+  }
+
+  function findTowerTarget(tower, stats){
+    let best=null, bestDist=-1;
+    for(const en of state.enemies){
+      const dx=en.x-tower.cx, dy=en.y-tower.cy;
+      if(Math.hypot(dx,dy)<=stats.range && en.dist>bestDist){ bestDist=en.dist; best=en; }
+    }
+    return best;
+  }
+
+  /* ===================== MAIN LOOP ===================== */
+
+  function update(){
+    if(state.over) return;
+
+    if(state.waveActive){
+      state.spawnTimer--;
+      if(state.spawnTimer<=0 && state.spawnQueue.length){
+        spawnEnemy(state.spawnQueue.shift(), state.wave);
+        state.spawnTimer = 34;
+      }
+      if(!state.spawnQueue.length && state.enemies.length===0){
+        state.waveActive=false;
+        const bonus = Math.round((20+state.wave*4)*state.diff.goldMul);
+        state.gold += bonus;
+        spawnFloatText(W-26, pathPx[pathPx.length-2][1]-30, '+'+bonus, '#33E6B0');
+        const coinGain = 2 + Math.floor(state.wave/3);
+        awardCoins(coinGain);
+        spawnFloatText(W-26, pathPx[pathPx.length-2][1]-46, '🪙+'+coinGain, '#FFD24C');
+        state.betweenTimer = 240;
+        updateHud();
+      }
+    } else if(state.betweenTimer>0){
+      state.betweenTimer--;
+      if(state.betweenTimer<=0) startWave();
+      else if(state.betweenTimer%30===0) updateHud();
+    }
+
+    for(const b of state.buildings.values()){
+      if(b.category!=='farm') continue;
+      b.incomeTimer--;
+      if(b.incomeTimer<=0){
+        const s = farmStats(b.level);
+        const gain = Math.round(s.income*state.diff.goldMul);
+        state.gold += gain;
+        spawnFloatText(b.cx, b.cy-16, '+'+gain, '#7ED957');
+        b.incomeTimer = s.interval;
+      }
+    }
+
+    for(const en of state.enemies) en.engagedThisFrame=false;
+    updateOutposts();
+
+    for(let i=state.enemies.length-1;i>=0;i--){
+      const en = state.enemies[i];
+      if(en.slowTimer>0) en.slowTimer--;
+      const slowMul = en.isBoss ? 0.8 : 0.55;
+      const speedMul = en.slowTimer>0 ? slowMul : 1;
+      if(!en.engagedThisFrame) en.dist += en.speed*speedMul;
+      const p = pointAtDistance(en.dist);
+      en.x=p.x; en.y=p.y;
+      if(en.dist>=totalLen){
+        state.enemies.splice(i,1);
+        const dmg = en.isBoss ? 4 : (en.type==='tank' || en.type==='brute' ? 2 : 1);
+        state.lives -= dmg;
+        state.baseFlash = 18;
+        spawnParticles(en.x,en.y,'#FF4757',8);
+        spawnFloatText(en.x,en.y-14,'-'+dmg,'#FF4757');
+        if(state.lives<=0){ gameOver(); return; }
+        updateHud();
+      }
+    }
+
+    for(const b of state.buildings.values()){
+      if(b.category!=='tower') continue;
+      const stats = towerStats(b.type, b.level);
+      if(b.cooldown>0) b.cooldown--;
+      const target = findTowerTarget(b, stats);
+      if(target){
+        b.angle = Math.atan2(target.y-b.cy, target.x-b.cx);
+        if(b.cooldown<=0){
+          b.cooldown = stats.fireRate;
+          if(b.type === 'tesla'){
+            const hitList = [target];
+            let cur = target;
+            for(let k=0;k<2;k++){
+              let next=null, nd=9999;
+              for(const en of state.enemies){
+                if(hitList.includes(en)) continue;
+                const dd = Math.hypot(en.x-cur.x, en.y-cur.y);
+                if(dd<=70 && dd<nd){ nd=dd; next=en; }
+              }
+              if(!next) break;
+              hitList.push(next); cur=next;
+            }
+            hitList.forEach((en,idx) => { en.hp -= stats.damage*(1-0.2*idx); });
+            state.chainBolts.push({
+              from:{x:b.cx,y:b.cy},
+              points: hitList.map(en=>({x:en.x,y:en.y})),
+              life: 9, color: TOWER_TYPES.tesla.color
+            });
+          } else {
+            state.bullets.push({
+              x:b.cx, y:b.cy, target, speed:TOWER_TYPES[b.type].bulletSpeed,
+              damage:stats.damage, splash:stats.splash, slow:stats.slow, color:TOWER_TYPES[b.type].color
+            });
+          }
+        }
+      }
+    }
+
+    for(let i=state.bullets.length-1;i>=0;i--){
+      const bl = state.bullets[i];
+      if(!state.enemies.includes(bl.target) || bl.target.hp<=0){ state.bullets.splice(i,1); continue; }
+      const dx=bl.target.x-bl.x, dy=bl.target.y-bl.y, d=Math.hypot(dx,dy);
+      if(d < bl.speed+2){
+        bl.target.hp -= bl.damage;
+        if(bl.slow) bl.target.slowTimer = 90;
+        if(bl.splash>0){
+          for(const en of state.enemies){
+            if(en===bl.target) continue;
+            if(Math.hypot(en.x-bl.target.x, en.y-bl.target.y)<=bl.splash) en.hp -= bl.damage*0.55;
+          }
+          spawnParticles(bl.target.x, bl.target.y, bl.color, 6);
+        }
+        state.bullets.splice(i,1);
+      } else {
+        bl.x += dx/d*bl.speed;
+        bl.y += dy/d*bl.speed;
+      }
+    }
+
+    for(let i=state.enemies.length-1;i>=0;i--){
+      if(state.enemies[i].hp<=0){
+        const en = state.enemies[i];
+        state.gold += en.reward;
+        spawnParticles(en.x,en.y, en.isBoss ? '#B23BFF' : '#FFD24C', en.isBoss?18:10);
+        spawnFloatText(en.x,en.y-14,'+'+en.reward,'#FFD24C');
+        if(en.isBoss){
+          const bonus = 15 + state.wave;
+          awardCoins(bonus);
+          spawnFloatText(en.x,en.y-30,'🪙+'+bonus,'#FFD24C');
+        }
+        state.enemies.splice(i,1);
+        updateHud();
+      }
+    }
+
+    for(let i=state.particles.length-1;i>=0;i--){
+      const p=state.particles[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; p.life--;
+      if(p.life<=0) state.particles.splice(i,1);
+    }
+    for(let i=state.floatTexts.length-1;i>=0;i--){
+      const f=state.floatTexts[i]; f.y-=0.5; f.life--;
+      if(f.life<=0) state.floatTexts.splice(i,1);
+    }
+    for(let i=state.chainBolts.length-1;i>=0;i--){
+      state.chainBolts[i].life--;
+      if(state.chainBolts[i].life<=0) state.chainBolts.splice(i,1);
+    }
+    if(state.baseFlash>0) state.baseFlash--;
+    state.portalT++;
+  }
+
+  /* ===================== RENDER ===================== */
+
+  function drawGrid(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = '#0A0F14';
+    ctx.fillRect(0,0,W,H);
+
+    ctx.strokeStyle = '#232D38';
+    ctx.lineWidth = TILE*0.8;
+    ctx.lineJoin='round'; ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(pathPx[0][0], pathPx[0][1]);
+    for(let i=1;i<pathPx.length;i++) ctx.lineTo(pathPx[i][0], pathPx[i][1]);
+    ctx.stroke();
+
+    ctx.strokeStyle='rgba(255,138,61,0.22)';
+    ctx.lineWidth=2; ctx.setLineDash([9,9]);
+    ctx.beginPath();
+    ctx.moveTo(pathPx[0][0], pathPx[0][1]);
+    for(let i=1;i<pathPx.length;i++) ctx.lineTo(pathPx[i][0], pathPx[i][1]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle='rgba(120,200,255,0.055)';
+    ctx.lineWidth=1;
+    for(let c=0;c<=COLS;c++){ ctx.beginPath(); ctx.moveTo(c*TILE,0); ctx.lineTo(c*TILE,H); ctx.stroke(); }
+    for(let r=0;r<=ROWS;r++){ ctx.beginPath(); ctx.moveTo(0,r*TILE); ctx.lineTo(W,r*TILE); ctx.stroke(); }
+  }
+
+  function drawPortal(){
+    const x = 26, y = pathPx[1][1];
+    ctx.save(); ctx.translate(x,y);
+    for(let i=0;i<3;i++){
+      const r = 8 + i*5 + Math.sin(state.portalT*0.05+i)*2;
+      ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2);
+      ctx.strokeStyle = `rgba(51,230,176,${0.5-i*0.13})`;
+      ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBase(){
+    const x = W-26, y = pathPx[pathPx.length-2][1];
+    ctx.save(); ctx.translate(x,y);
+
+    if(state.baseFlash>0){
+      ctx.beginPath(); ctx.arc(0,0,30,0,Math.PI*2);
+      ctx.fillStyle = `rgba(255,71,87,${state.baseFlash/18*0.35})`;
+      ctx.fill();
+    }
+
+    ctx.beginPath(); ctx.arc(0,-2,24,Math.PI,0);
+    ctx.strokeStyle='rgba(51,230,176,0.3)'; ctx.lineWidth=2; ctx.stroke();
+
+    ctx.fillStyle='#1B242D'; ctx.strokeStyle='rgba(255,255,255,0.1)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.roundRect(-22,-6,44,26,4); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle='#232F3A';
+    ctx.beginPath(); ctx.roundRect(-14,-20,28,22,3); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle='#2E3B47';
+    ctx.beginPath(); ctx.roundRect(-22,-12,8,10,2); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(14,-12,8,10,2); ctx.fill();
+
+    ctx.strokeStyle='#4A5A68'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(0,-20); ctx.lineTo(0,-30); ctx.stroke();
+    const blink = (Math.sin(state.portalT*0.12) + 1)/2;
+    ctx.beginPath(); ctx.arc(0,-31,2.4,0,Math.PI*2);
+    ctx.fillStyle = `rgba(255,71,87,${0.4+blink*0.6})`; ctx.fill();
+
+    ctx.strokeStyle='#4A5A68'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-18,-20); ctx.lineTo(-18,-30); ctx.stroke();
+    ctx.fillStyle='#33E6B0';
+    ctx.beginPath(); ctx.moveTo(-18,-30); ctx.lineTo(-8,-27); ctx.lineTo(-18,-24); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle= blink>0.5 ? '#33E6B0' : '#1c8a68';
+    ctx.fillRect(-9,-14,4,4);
+    ctx.fillRect(5,-14,4,4);
+
+    ctx.restore();
+
+    const w = 52, pct = Math.max(0, state.lives/state.maxLives);
+    ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(x-w/2, y+16, w, 5);
+    ctx.fillStyle = pct>0.5 ? '#33E6B0' : (pct>0.25 ? '#FFD24C' : '#FF4757');
+    ctx.fillRect(x-w/2, y+16, w*pct, 5);
+  }
+
+  function drawBuildings(){
+    for(const [key,b] of state.buildings){
+      const isSel = key===state.selectedKey;
+
+      if(b.category==='tower'){
+        const stats = towerStats(b.type,b.level);
+        if(isSel){
+          ctx.beginPath(); ctx.arc(b.cx,b.cy,stats.range,0,Math.PI*2);
+          ctx.strokeStyle = TOWER_TYPES[b.type].color;
+          ctx.globalAlpha=0.35; ctx.setLineDash([6,5]); ctx.lineWidth=1.5; ctx.stroke();
+          ctx.setLineDash([]); ctx.globalAlpha=1;
+        }
+        ctx.save(); ctx.translate(b.cx,b.cy);
+        ctx.fillStyle='#1B242D'; ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.roundRect(-15,-15,30,30,6); ctx.fill(); ctx.stroke();
+        ctx.rotate(b.angle);
+        ctx.fillStyle=TOWER_TYPES[b.type].color;
+        ctx.fillRect(0,-3.5,18,7);
+        ctx.beginPath(); ctx.arc(0,0,9,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+        for(let i=0;i<b.level;i++){
+          ctx.fillStyle=TOWER_TYPES[b.type].color;
+          ctx.beginPath(); ctx.arc(b.cx-9+i*9, b.cy-19, 2.3,0,Math.PI*2); ctx.fill();
+        }
+      }
+
+      else if(b.category==='farm'){
+        ctx.save(); ctx.translate(b.cx,b.cy);
+        ctx.fillStyle='#2A3D22'; ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.roundRect(-15,-12,30,24,4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#7ED957';
+        for(let gx=-10;gx<=10;gx+=7) for(let gy=-6;gy<=6;gy+=7){ ctx.beginPath(); ctx.arc(gx,gy,2,0,Math.PI*2); ctx.fill(); }
+        ctx.fillStyle='#4A6B3A';
+        ctx.beginPath(); ctx.arc(11,-9,5,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+        if(isSel){
+          ctx.strokeStyle='#7ED957'; ctx.globalAlpha=0.5; ctx.lineWidth=2;
+          ctx.beginPath(); ctx.roundRect(b.cx-17,b.cy-14,34,28,6); ctx.stroke(); ctx.globalAlpha=1;
+        }
+        for(let i=0;i<b.level;i++){
+          ctx.fillStyle='#7ED957';
+          ctx.beginPath(); ctx.arc(b.cx-9+i*9, b.cy-17, 2.3,0,Math.PI*2); ctx.fill();
+        }
+      }
+
+      else if(b.category==='outpost'){
+        ctx.save(); ctx.translate(b.cx,b.cy);
+        ctx.fillStyle='#2A2338'; ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.roundRect(-14,-14,28,28,5); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle='#4A3A68'; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.moveTo(0,-14); ctx.lineTo(0,-24); ctx.stroke();
+        ctx.fillStyle='#C69BFF';
+        ctx.beginPath(); ctx.moveTo(0,-24); ctx.lineTo(9,-21); ctx.lineTo(0,-18); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        if(isSel){
+          ctx.strokeStyle='#C69BFF'; ctx.globalAlpha=0.5; ctx.lineWidth=2;
+          ctx.beginPath(); ctx.roundRect(b.cx-16,b.cy-16,32,32,6); ctx.stroke(); ctx.globalAlpha=1;
+          const gp = pointAtDistance(b.guardDist);
+          ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(198,155,255,0.4)';
+          ctx.beginPath(); ctx.moveTo(b.cx,b.cy); ctx.lineTo(gp.x,gp.y); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        for(let i=0;i<b.level;i++){
+          ctx.fillStyle='#C69BFF';
+          ctx.beginPath(); ctx.arc(b.cx-9+i*9, b.cy-18, 2.3,0,Math.PI*2); ctx.fill();
+        }
+
+        const gp = pointAtDistance(b.guardDist);
+        const p2 = pointAtDistance(Math.min(totalLen, b.guardDist+3));
+        let tx = p2.x-gp.x, ty = p2.y-gp.y;
+        const tl = Math.hypot(tx,ty)||1; tx/=tl; ty/=tl;
+        const nx = -ty, ny = tx;
+        const n = b.soldiers.length;
+        b.soldiers.forEach((sol,i) => {
+          const off = (i-(n-1)/2)*9;
+          const sx = gp.x+nx*off, sy = gp.y+ny*off;
+          if(sol.hp>0){
+            ctx.fillStyle='#C69BFF'; ctx.beginPath(); ctx.arc(sx,sy,5,0,Math.PI*2); ctx.fill();
+            ctx.strokeStyle='#1a1224'; ctx.lineWidth=1; ctx.stroke();
+            const w=14, pct=sol.hp/sol.maxHp;
+            ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(sx-w/2, sy-11, w, 3);
+            ctx.fillStyle= pct>0.4 ? '#C69BFF' : '#FF4757';
+            ctx.fillRect(sx-w/2, sy-11, w*pct, 3);
+          } else {
+            ctx.strokeStyle='rgba(198,155,255,0.35)'; ctx.lineWidth=1.5;
+            ctx.beginPath(); ctx.arc(sx,sy,5,0,Math.PI*2); ctx.stroke();
+          }
+        });
+      }
+    }
+  }
+
+  function drawEnemies(){
+    for(const en of state.enemies){
+      const def = ENEMY_DEFS[en.type];
+      ctx.save(); ctx.translate(en.x,en.y);
+
+      if(en.isBoss){
+        const pulse = 1 + Math.sin(state.portalT*0.15)*0.06;
+        ctx.scale(pulse,pulse);
+        ctx.beginPath(); ctx.arc(0,0,def.r+5,0,Math.PI*2);
+        ctx.strokeStyle='rgba(178,59,255,0.35)'; ctx.lineWidth=3; ctx.stroke();
+      }
+
+      ctx.fillStyle = en.slowTimer>0 ? '#9FD8FF' : def.color;
+      ctx.strokeStyle='rgba(0,0,0,0.4)'; ctx.lineWidth=1.4;
+
+      if(def.shape==='square'){
+        ctx.beginPath(); ctx.roundRect(-def.r,-def.r,def.r*2,def.r*2,4); ctx.fill(); ctx.stroke();
+      } else if(def.shape==='tri'){
+        ctx.beginPath(); ctx.moveTo(0,-def.r); ctx.lineTo(def.r,def.r-2); ctx.lineTo(-def.r,def.r-2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if(def.shape==='dot'){
+        ctx.beginPath(); ctx.arc(0,0,def.r,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      } else if(def.shape==='boss'){
+        ctx.beginPath();
+        for(let i=0;i<8;i++){
+          const a = Math.PI/4*i;
+          const rr = i%2===0 ? def.r : def.r*0.7;
+          const px = Math.cos(a)*rr, py = Math.sin(a)*rr;
+          i===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle='#FFD24C';
+        ctx.beginPath();
+        ctx.moveTo(-8,-def.r-2); ctx.lineTo(-4,-def.r-10); ctx.lineTo(0,-def.r-2);
+        ctx.lineTo(4,-def.r-10); ctx.lineTo(8,-def.r-2); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.beginPath();
+        for(let i=0;i<6;i++){ const a=Math.PI/3*i-Math.PI/6; const px=Math.cos(a)*def.r, py=Math.sin(a)*def.r; i===0?ctx.moveTo(px,py):ctx.lineTo(px,py); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+
+      if(en.engagedThisFrame){
+        ctx.strokeStyle='rgba(255,71,87,0.6)'; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.arc(0,0,def.r+4,0,Math.PI*2); ctx.stroke();
+      }
+      ctx.restore();
+
+      const w = en.isBoss ? 32 : 22, hbY = en.isBoss ? -26 : -18, hbH = en.isBoss ? 4.5 : 3.5;
+      const pct=Math.max(0,en.hp/en.maxHp);
+      ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(en.x-w/2, en.y+hbY, w, hbH);
+      ctx.fillStyle = pct>0.5?'#33E6B0':(pct>0.25?'#FFD24C':'#FF4757');
+      ctx.fillRect(en.x-w/2, en.y+hbY, w*pct, hbH);
+    }
+  }
+
+  function drawBullets(){
+    for(const b of state.bullets){
+      ctx.beginPath(); ctx.arc(b.x,b.y,3.2,0,Math.PI*2); ctx.fillStyle=b.color; ctx.fill();
+    }
+    for(const cb of state.chainBolts){
+      ctx.globalAlpha = Math.max(0, cb.life/9);
+      ctx.strokeStyle = cb.color; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cb.from.x, cb.from.y);
+      cb.points.forEach(p => ctx.lineTo(p.x,p.y));
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+  function drawParticles(){
+    for(const p of state.particles){
+      ctx.globalAlpha=Math.max(0,p.life/24); ctx.fillStyle=p.color;
+      ctx.beginPath(); ctx.arc(p.x,p.y,2.4,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+    }
+  }
+  function drawFloatTexts(){
+    ctx.font='bold 11px "Share Tech Mono", monospace';
+    ctx.textAlign='center';
+    for(const f of state.floatTexts){
+      ctx.globalAlpha = Math.max(0,f.life/50);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.globalAlpha=1;
+    }
+  }
+
+  function render(){
+    drawGrid();
+    drawPortal();
+    drawBase();
+    drawBuildings();
+    drawEnemies();
+    drawBullets();
+    drawParticles();
+    drawFloatTexts();
+  }
+
+  /* ===================== GAME FLOW ===================== */
+
+  let raf = null;
+  function loop(){
+    if(!state.running) return;
+    update();
+    render();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function gameOver(){
+    state.over = true;
+    state.running = false;
+    overOverlay.classList.remove('hidden');
+    overTitle.textContent = 'ПЕРИМЕТР ПРОРВАН';
+    overText.textContent = `Продержались до волны ${state.wave} на карте «${MAPS[selectedMap].name}» (${DIFFICULTIES[selectedDiff].name}).`;
+    overCoinBadge.textContent = `🪙 +${state.coinsEarnedThisRun} монет заработано`;
+  }
+
+  function startGame(){
+    buildMapGeometry(selectedMap);
+    state = freshState();
+    menuOverlay.classList.add('hidden');
+    shopOverlay.classList.add('hidden');
+    overOverlay.classList.add('hidden');
+    state.running = true;
+    updateHud();
+    render();
+    if(raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener('click', startGame);
+  retryBtn.addEventListener('click', startGame);
+  toMenuBtn.addEventListener('click', () => {
+    state.running = false;
+    overOverlay.classList.add('hidden');
+    menuOverlay.classList.remove('hidden');
+    refreshChoiceButtons();
+  });
+  menuFromGameBtn.addEventListener('click', () => {
+    if(state) state.running = false;
+    menuOverlay.classList.remove('hidden');
+    refreshChoiceButtons();
+  });
+
+  /* ===================== FULLSCREEN ===================== */
+
+  fullscreenBtn.addEventListener('click', () => {
+    if(!document.fullscreenElement){
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    const isFs = !!document.fullscreenElement;
+    document.body.classList.toggle('is-fullscreen', isFs);
+    fullscreenBtn.textContent = isFs ? '⛶ Выйти' : '⛶ Экран';
+  });
+
+  /* ===================== INIT ===================== */
+
+  renderTowerShop();
+  renderPermShop();
+  updateMetaHud();
+  buildMapGeometry(selectedMap);
+  state = freshState();
+  render();
+  loadMeta();
+})();
+</script>
+</body>
+</html>
